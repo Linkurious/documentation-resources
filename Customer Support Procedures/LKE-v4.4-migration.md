@@ -19,6 +19,7 @@ this document will provide you extra details of what you need to take care or do
   - [Memgraph 2.x no longer supported](#memgraph-2x-no-longer-supported)
   - [Embedded Elasticsearch removed](#embedded-elasticsearch-removed)
   - [Older browsers no longer supported](#older-browsers-no-longer-supported)
+  - [Copilot renamed to AI Agent](#copilot-renamed-to-ai-agent)
 
 # Requirements
 
@@ -89,13 +90,13 @@ The router given to plugin backend files is created by Linkurious Enterprise. Fr
 on Express 5, even if the plugin ships its own copy of Express 4. Code written for Express 4 may fail to start
 or behave differently. The main changes are:
 
-| Area                         | Express 4                                             | Express 5                                                    |
-| ---------------------------- | ----------------------------------------------------- | ------------------------------------------------------------ |
-| Wildcard routes              | `/files/*`                                            | `/files/*splat` (the plugin fails to start otherwise)        |
-| Optional route parameters    | `/items/:id?`                                         | `/items{/:id}` (the plugin fails to start otherwise)         |
-| Regular expressions in paths | `/user/:id(\d+)`                                      | Not supported (the plugin fails to start)                    |
-| Removed methods              | `req.param()`, `res.send(404)`, `res.json(obj, 500)`… | Error or wrong response when the route is called             |
-| Query strings                | `?ids[]=1&ids[]=2` parsed as an array                 | Not parsed as an array anymore: the plugin may misbehave     |
+| Area                         | Express 4                                             | Express 5                                                      |
+| ---------------------------- | ----------------------------------------------------- | -------------------------------------------------------------- |
+| Wildcard routes              | `/files/*`                                            | `/files/*splat` (the plugin fails to start otherwise)          |
+| Optional route parameters    | `/items/:id?`                                         | `/items{/:id}` (the plugin fails to start otherwise)           |
+| Regular expressions in paths | `/user/:id(\d+)`                                      | Not supported (the plugin fails to start)                      |
+| Removed methods              | `req.param()`, `res.send(404)`, `res.json(obj, 500)`… | Error or wrong response when the route is called               |
+| Query strings                | `?ids[]=1&ids[]=2` parsed as an array                 | Not parsed as an array anymore: the plugin may misbehave       |
 | Request body                 | Empty object when there is no body                    | `undefined` with recent body parsers: the plugin may misbehave |
 
 Check your custom plugins for these changes. For more details, see the [Express 5 migration guide](https://expressjs.com/en/guide/migrating-5.html).
@@ -218,6 +219,7 @@ Memgraph 2.x is no longer supported: deployments running Memgraph 2.x must updat
 See the [Memgraph upgrade guide](https://memgraph.com/docs/database-management/upgrades).
 
 ## Embedded Elasticsearch removed
+
 In Linkurious Enterprise v4.4, the embedded Elasticsearch runtime has been removed.
 
 **_Impacted clients:_**
@@ -241,6 +243,7 @@ To restore the datasource configuration, you can either:
 - Disable search using the [No Search](https://doc.linkurious.com/admin-manual/latest/no-search/) option.
 
 Notes:
+
 - The data of the old embedded Elasticsearch at `<linkurious>/system/elasticsearch` is backed up during the update process. It can be safely removed to free up space as it is no longer used.
 - If you use Docker, replace the `linkurious-enterprise-es` image with `linkurious-enterprise`. The `/elasticsearch` volume is obsolete: only the `/data` volume is needed.
 
@@ -267,3 +270,44 @@ The following browser versions are now the oldest supported versions:
 | Firefox | 133                      |
 
 Older versions of these browsers are no longer guaranteed to work. Make sure that your users' browsers are up to date before updating Linkurious Enterprise.
+
+## Copilot renamed to AI Agent
+
+In Linkurious Enterprise v4.4, the "Copilot" feature has been renamed to "AI Agent", together with
+its configuration keys, its API key right, its access right and its user preference.
+
+**_Impacted clients:_**
+
+- Clients using the REST API, scripts or deployment tools that read or write the AI Agent
+  configuration, API key rights, group access rights or user preferences.
+
+Clients who only use the user interface are not impacted.
+
+**_Benefits:_**
+
+- The feature has the same name everywhere, in the user interface, the documentation,
+  the configuration and the REST API.
+- The feature can no longer be confused with Microsoft Copilot.
+
+**_Impacts:_**
+
+The following names have changed:
+
+| Area               | Before v4.4               | From v4.4                 |
+| ------------------ | ------------------------- | ------------------------- |
+| Configuration key  | `llm.copilotEnabled`      | `llm.aiAgentEnabled`      |
+| Configuration key  | `llm.copilotAllowedTools` | `llm.aiAgentAllowedTools` |
+| API key right      | `copilot.use`             | `aiAgent.use`             |
+| Group access right | `useCopilot`              | `useAiAgent`              |
+| User preference    | `copilot`                 | `aiAgent`                 |
+
+The configuration file, the existing API keys, the group access rights and the user preferences
+are migrated automatically on the first start of Linkurious Enterprise v4.4. No manual action is needed
+for data stored in Linkurious Enterprise.
+
+If you use scripts or deployment tools that send the old names, update them to use the new names.
+For example:
+
+- A script that enables the feature with `llm.copilotEnabled` through the configuration REST API.
+- A script that creates API keys with the `copilot.use` right.
+- A script that grants the `useCopilot` access right to a group.
