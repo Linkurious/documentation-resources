@@ -18,6 +18,7 @@ this document will provide you extra details of what you need to take care or do
   - [Neo4j 4.4 no longer supported](#neo4j-44-no-longer-supported)
   - [Memgraph 2.x no longer supported](#memgraph-2x-no-longer-supported)
   - [Embedded Elasticsearch removed](#embedded-elasticsearch-removed)
+  - [Hardened Docker image](#hardened-docker-image)
   - [Older browsers no longer supported](#older-browsers-no-longer-supported)
   - [Copilot renamed to AI Agent](#copilot-renamed-to-ai-agent)
 
@@ -246,6 +247,58 @@ Notes:
 
 - The data of the old embedded Elasticsearch at `<linkurious>/system/elasticsearch` is backed up during the update process. It can be safely removed to free up space as it is no longer used.
 - If you use Docker, replace the `linkurious-enterprise-es` image with `linkurious-enterprise`. The `/elasticsearch` volume is obsolete: only the `/data` volume is needed.
+
+## Hardened Docker image
+
+In Linkurious Enterprise v4.4, the `linkurious-enterprise` Docker image is hardened: it is built on a minimal,
+hardened Alpine Linux base image instead of Debian, and it ships only what Linkurious Enterprise needs to run.
+
+**_Impacted clients:_**
+
+- Clients running the container as `root` (the default before v4.4) and relying on it to fix the permissions
+  of mounted folders.
+- Clients running commands inside the container (`docker exec`, `kubectl exec`, custom health checks or probes),
+  or building their own image on top of the Linkurious Enterprise image.
+
+**_Benefits:_**
+
+- Reduced attack surface: fewer packages, fewer vulnerabilities reported by image scanners.
+- The container never runs as `root`.
+
+**_Impacts:_**
+
+The main changes compared to the previous image are:
+
+| Area                         | Before v4.4                                                       | From v4.4                                                                |
+| ---------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Default user                 | Starts as `root`, then switches to `linkurious` (uid/gid `2013`)  | Starts directly as `linkurious` (uid/gid `2013`), or as the `--user` set |
+| Mounted folder permissions   | Owner changed to `2013` automatically when started as `root`      | Never changed: the container stops at startup if they are not writable   |
+| Tools available in the image | `bash`, `curl`, `jq`, `sqlite3`, `gosu`, `apt-get`, `npm`          | Basic shell (`sh`) only, no package manager                              |
+
+The user ID (`2013`), the exposed ports, the `/data` volume and the built-in health check (`/api/status`)
+are unchanged.
+
+**Folder permissions.** The `/data` folder (and its `config` and `server` sub-folders and configuration files)
+must be writable by the user running the container. Otherwise, Linkurious Enterprise stops at startup with
+a message such as `Path /data is not writable for user: 2013 or group: 2013`. To fix it, either:
+
+- Change the owner of the mounted host folder: `chown -R 2013:2013 /path/to/my/data/folder`;
+- Run the container as the owner of the host folder: `docker run --user "$(id -u):$(id -g)" ...`;
+- On Kubernetes, use the [Linkurious Enterprise Helm chart](https://github.com/Linkurious/docker-lke/tree/develop/charts/linkurious-enterprise).
+  For custom deployments, set `fsGroup: 2013` in the pod `securityContext`.
+
+Existing installations whose `/data` folder was already fixed by the previous image are usually not affected.
+See [Bind mounts](https://doc.linkurious.com/admin-manual/latest/start/#bind-mounts).
+
+**Tools in the image.** Scripts, health checks or probes that run `bash`, `curl`, `jq` or `sqlite3` inside
+the container must be updated. For example, use `sh` instead of `bash`, replace `curl` with `fetch`,
+or run the checks from outside the container.
+Custom images built `FROM` the Linkurious Enterprise image can no longer install packages with `apt-get`.
+
+**Non-hardened image.** If your deployment depends on the previous image, the non-hardened image is still
+available from the same registry and with the same credentials, as
+`linkurious/linkurious-enterprise-non-hardened:<version>`.
+See [Non-hardened Docker image](https://doc.linkurious.com/admin-manual/latest/install/#non-hardened-docker-image).
 
 ## Older browsers no longer supported
 
