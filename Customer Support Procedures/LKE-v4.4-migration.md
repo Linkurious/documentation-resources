@@ -255,7 +255,6 @@ hardened Alpine Linux base image instead of Debian, and it ships only what Linku
 
 **_Impacted clients:_**
 
-- Clients running Linkurious Enterprise with Docker or Kubernetes.
 - Clients running the container as `root` (the default before v4.4) and relying on it to fix the permissions
   of mounted folders.
 - Clients running commands inside the container (`docker exec`, `kubectl exec`, custom health checks or probes),
@@ -285,13 +284,15 @@ a message such as `Path /data is not writable for user: 2013 or group: 2013`. To
 
 - Change the owner of the mounted host folder: `chown -R 2013:2013 /path/to/my/data/folder`;
 - Run the container as the owner of the host folder: `docker run --user "$(id -u):$(id -g)" ...`;
-- On Kubernetes, set `fsGroup: 2013` in the pod `securityContext`.
+- On Kubernetes, use the [Linkurious Enterprise Helm chart](https://github.com/Linkurious/docker-lke/tree/develop/charts/linkurious-enterprise).
+  For custom deployments, set `fsGroup: 2013` in the pod `securityContext`.
 
 Existing installations whose `/data` folder was already fixed by the previous image are usually not affected.
 See [Bind mounts](https://doc.linkurious.com/admin-manual/latest/start/#bind-mounts).
 
 **Tools in the image.** Scripts, health checks or probes that run `bash`, `curl`, `jq` or `sqlite3` inside
-the container must be updated, for example to use `sh` or to run from outside the container.
+the container must be updated. For example, use `sh` instead of `bash`, replace `curl` with `fetch`,
+or run the checks from outside the container.
 Custom images built `FROM` the Linkurious Enterprise image can no longer install packages with `apt-get`.
 
 **Non-hardened image.** If your deployment depends on the previous image, the non-hardened image is still
