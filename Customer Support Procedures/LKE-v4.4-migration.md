@@ -251,7 +251,7 @@ Notes:
 ## Hardened Docker image
 
 In Linkurious Enterprise v4.4, the `linkurious-enterprise` Docker image is hardened: it is built on a minimal,
-hardened Linux base image instead of Debian, and it ships only what Linkurious Enterprise needs to run.
+hardened Alpine Linux base image instead of Debian, and it ships only what Linkurious Enterprise needs to run.
 
 **_Impacted clients:_**
 
