@@ -274,7 +274,7 @@ The main changes compared to the previous image are:
 | ---------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------ |
 | Default user                 | Starts as `root`, then switches to `linkurious` (uid/gid `2013`)  | Starts directly as `linkurious` (uid/gid `2013`), or as the `--user` set |
 | Mounted folder permissions   | Owner changed to `2013` automatically when started as `root`      | Never changed: the container stops at startup if they are not writable   |
-| Tools available in the image | `bash`, `curl`, `jq`, `sqlite3`, `gosu`, `apt-get`                | Basic shell (`sh`) only, no package manager                              |
+| Tools available in the image | `bash`, `curl`, `jq`, `sqlite3`, `gosu`, `apt-get`, `npm`          | Basic shell (`sh`) only, no package manager                              |
 
 The user ID (`2013`), the exposed ports, the `/data` volume and the built-in health check (`/api/status`)
 are unchanged.
